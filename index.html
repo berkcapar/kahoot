@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kim dedi, kim yaptı 2027</title>
+<meta name="claude:search" content="Yılbaşı 2027 temalı, iki kişilik Türk ünlüler ve popüler kültür bilgi yarışması. Oyuncular kendi telefonlarından ya da tek cihazda dört şıktan birini seçer, hızlı ve doğru cevap daha çok puan alır. 296 soru, 10 soruluk turlar, kar yağışı, konfeti ve komik skor tablosu var. Kahoot tarzı quiz, trivia, magazin testi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tek tema: yılbaşı gecesi. Düzen: tam ekran tek sütun, oyuncu paneli + skor tablosu */
+:root{--night:#0b1830;--night2:#15284a;--snow:#f4f1e8;--mute:#9fb0cc;--gold:#f6c453;--red:#e5484d;--pine:#1f9d6b;--ice:#3f8cff;
+--disp:"Baloo 2","Trebuchet MS",sans-serif;--body:"Nunito","Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--night2),var(--night) 70%);color:var(--snow);font:500 16px/1.4 var(--body);overflow:hidden}
+h1,h2,h3,button{font-family:var(--disp)} h1,h2{text-wrap:balance;line-height:1.1}
+button{cursor:pointer;border:0;color:inherit} button:focus-visible{outline:3px solid var(--snow);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#app{position:relative;height:100%;display:flex;flex-direction:column;z-index:1}
+#mute{position:fixed;top:8px;right:8px;z-index:9;background:#ffffff1f;border-radius:99px;padding:4px 12px;font:700 13px var(--body)}
+section{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 16px;overflow:auto}
+.btn{background:var(--gold);color:#2a1c00;font-weight:800;font-size:1.15rem;padding:12px 22px;border-radius:14px;box-shadow:0 4px 0 #b98a1d}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b98a1d}
+.btn.alt{background:#ffffff1f;color:var(--snow);box-shadow:0 4px 0 #0006}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{color:var(--mute);font-size:.92rem;text-align:center;max-width:46ch}
+</style>
+<main id="app">
+<button id="mute" type="button">Ses: açık</button>
+
+<style>
+#lobby h1{font-size:clamp(2.2rem,9vw,4rem);text-align:center;margin-top:4vh}
+#lobby h1 em{font-style:normal;color:var(--gold);display:block;font-size:1.25em;text-shadow:0 4px 0 #b9541d;animation:wob 2.4s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-2deg) scale(1.04)}}
+.who{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.who button{font-size:1.3rem;padding:14px 26px;border-radius:16px;background:#ffffff14;border:3px solid transparent;font-weight:800}
+.who button[aria-pressed=true]{border-color:var(--gold);background:#f6c45333}
+.modes{display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}
+#code{font:800 1.4rem var(--disp);text-align:center;letter-spacing:.2em;padding:10px;border-radius:14px;border:3px solid #ffffff33;background:#ffffff14;color:var(--snow);width:100%}
+#room{font-weight:700;color:var(--gold);text-align:center;min-height:1.4em}
+</style>
+<section id="lobby">
+  <h1>Kim dedi, kim yaptı?<em>2027</em></h1>
+  <p class="note">296 soru, 29 tur, her turda 10 soru. Doğru cevap 500 puan, hız 500 puana kadar ekler. Üç doğru üst üste gelirse seri bonusu başlar.</p>
+  <div class="who" role="group" aria-label="Sen kimsin?">
+    <button type="button" id="iBerk" aria-pressed="true">Ben Berk'im</button>
+    <button type="button" id="iDeniz" aria-pressed="false">Ben Deniz'im</button>
+  </div>
+  <p id="room">Bağlantı kuruluyor…</p>
+  <div class="modes">
+    <button class="btn" type="button" id="bHost" disabled>Odayı kur</button>
+    <input id="code" inputmode="numeric" maxlength="4" placeholder="Oda kodu (4 hane)" aria-label="Oda kodu">
+    <button class="btn" type="button" id="bJoin" disabled>Kodla odaya katıl</button>
+    <button class="btn alt" type="button" id="bLocal">Tek cihazda oyna</button>
+    <button class="btn alt" type="button" id="bReset" hidden>Kayıtlı oyunu sıfırla</button>
+  </div>
+  <p class="note" id="saveNote"></p>
+  <p class="note">Online oyun için biri odayı kurar ve çıkan 4 haneli kodu söyler, diğeri kodu yazıp katılır. Hesap gerekmez.</p>
+</section>
+
+<style>
+#game{padding:0;gap:0}
+#panels{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 16px;width:100%;max-width:720px;margin:0 auto;overflow:auto}
+.two .panel:first-child{transform:rotate(180deg);border-top:2px dashed #ffffff33}
+.panel header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:800;padding-right:86px}
+.two .panel header{padding-right:0}
+.nm{font:800 1.2rem var(--disp);color:var(--gold)} .sc{font-variant-numeric:tabular-nums}
+.meta{color:var(--mute);font-size:.85rem;margin-left:auto} .opp{font-size:.85rem;color:var(--mute);width:100%}
+.bar{height:10px;border-radius:9px;background:#ffffff1f;overflow:hidden;flex:none}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--red),var(--gold),var(--pine));transform-origin:left}
+.tag{font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.q{font-size:clamp(1.15rem,4.2vw,1.7rem);font-family:var(--disp);font-weight:800}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.o{display:flex;align-items:center;gap:8px;text-align:left;min-height:64px;padding:10px 12px;border-radius:14px;font:800 1.02rem/1.15 var(--disp);color:#fff;box-shadow:0 4px 0 #0007;transition:transform .15s,opacity .2s}
+.o b{font-size:1.3rem;opacity:.85}
+.o0{background:var(--red)} .o1{background:var(--ice)} .o2{background:var(--gold);color:#2a1c00} .o3{background:var(--pine)}
+.o:active{transform:translateY(3px)} .o.pick{outline:4px solid var(--snow);outline-offset:-4px}
+.o.dim{opacity:.28} .o.right{animation:pop .5s} .o:disabled{cursor:default}
+@keyframes pop{40%{transform:scale(1.08) rotate(-1deg)}}
+.rev{background:#ffffff14;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.pts{font:800 1.5rem var(--disp);color:var(--gold)} .cm{font-weight:800} .ex{color:var(--mute);font-size:.92rem}
+.shake{animation:shk .4s} @keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.two .panel:first-child.shake{animation:none}
+</style>
+<section id="game" hidden><div id="panels"></div></section>
+
+<style>
+#board h1{font-size:clamp(1.8rem,7vw,3rem);text-align:center;color:var(--gold)}
+.podium{display:flex;gap:18px;align-items:flex-end;justify-content:center;height:min(42vh,300px);width:min(520px,100%)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;text-align:center}
+.face{font-size:2.4rem;animation:bob 1.2s ease-in-out infinite} @keyframes bob{50%{transform:translateY(-8px) rotate(6deg)}}
+.col h3{font-size:1.3rem} .ttl{font-size:.85rem;color:var(--mute);min-height:2.4em}
+.stand{width:100%;border-radius:14px 14px 0 0;background:linear-gradient(var(--gold),#b9541d);height:8%;transition:height 1.2s cubic-bezier(.2,1.4,.4,1);display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font:800 1.3rem var(--disp);color:#2a1c00;font-variant-numeric:tabular-nums}
+.col.lose .stand{background:linear-gradient(#6f86ad,#33486e);color:#fff}
+#tot{font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+#joke{font:800 1.15rem var(--disp);text-align:center;max-width:40ch}
+</style>
+<section id="board" hidden>
+  <h1 id="bTitle"></h1>
+  <div class="podium">
+    <div class="col" id="c0"><div class="face"></div><h3></h3><p class="ttl"></p><div class="stand"></div></div>
+    <div class="col" id="c1"><div class="face"></div><h3></h3><p class="ttl"></p><div class="stand"></div></div>
+  </div>
+  <p id="tot"></p>
+  <p id="joke"></p>
+  <p class="note" id="dare"></p>
+  <button class="btn" type="button" id="bNext"></button>
+  <p class="note" id="bWait" hidden></p>
+</section>
+</main>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ---------- Soru bankası: [tür, soru, DOĞRU, yanlış, yanlış, yanlış, açıklama]  tür: m=magazin sözü/olayı, p=popüler kültür
+const Q=[
+["m","“Unutmayın ki bana hiçbir şey olmaz.” Bu söz kimin?","Gülben Ergen","Hülya Avşar","Demet Akalın","Seda Sayan","Yıllar önce bir röportajda söyledi; sonradan fazla özgüvenle konuştuğunu anlattı."],
+["m","“Şampiyon belli, ikinci kim?” Kim demişti?","Hülya Avşar","Gülben Ergen","Bülent Ersoy","Ajda Pekkan","Yıllar sonra sözü Beşiktaş için söylediğini açıkladı."],
+["m","“Ben çorap kadınıyım. Çorap bir kültürdür.” Kim söyledi?","Seda Sayan","Banu Alkan","Safiye Soyman","Sibel Can","Bir programda söyledi, söz remikslere bile konu oldu."],
+["m","Jürilik yaptığı yarışmada söz verilmeyince “Saksı değilim ben!” diyen kim?","Erol Büyükburç","Orhan Gencebay","Ferdi Tayfur","Mustafa Keser","Söz magazin tarihine geçti."],
+["m","“Urfa'da Oxford vardı da biz mi gitmedik?” Kimin sözü?","İbrahim Tatlıses","Mahmut Tuncer","Müslüm Gürses","Ferdi Tayfur","İbo'nun en bilinen cümlelerinden."],
+["m","“Pazar günleri çalışmıyorum.” Hangi ünlünün röportaj klasiği?","Teoman","Cem Yılmaz","Okan Bayülgen","Yılmaz Erdoğan","“Yarı emekliyim” de onun. Sonradan bunun bir parodi olduğunu söyledi."],
+["m","Bülent Ersoy'a “Seni Diva değil divan yaparlar!” diyen kim?","Mustafa Keser","Erol Büyükburç","Orhan Gencebay","İbrahim Tatlıses","Birlikte yaptıkları program yayından kalkınca söyledi."],
+["m","Ödül alırken “Bunu tutuyorum çünkü elimde şu an” diyen oyuncu kim?","Melis Sezen","Hande Erçel","Demet Özdemir","Serenay Sarıkaya","2021'deki ödül töreni konuşması günlerce konuşuldu."],
+["m","Ödül gecesinde “Neler hissediyorsun?” sorusuna “Bilmiyorum, şu anda çok çişim var” diyen kim?","Tarkan","Mustafa Sandal","Kenan Doğulu","Serdar Ortaç","Soruyu soran Savaş Ay'dı, cevap günlerce manşet oldu."],
+["m","Avrupa'da bir barda “Magandalık sadece Türklere özgü değil” diye anons yaparken gösterdiği gençten “Abi ben de Türküm” cevabını alan kim?","Acun Ilıcalı","Okan Bayülgen","Beyazıt Öztürk","Mehmet Ali Erbil","Acun Firarda çekimlerinde yaşandı."],
+["m","Firari sanıklara “O tüneli kaçmak için mi kazdınız?” diye soran haberci kim?","Reha Muhtar","Uğur Dündar","Mehmet Ali Birand","Ali Kırca","Televizyon gafları listelerinin değişmezi."],
+["m","“Mozart dinlemiyorum ama Türkiye'ye gelirse konserine mutlaka giderim.” Kim?","Emrah","İzzet Yıldızhan","Mahsun Kırmızıgül","Özcan Deniz","Mozart 1791'de öldü, konser biraz zor."],
+["m","“Fransızlar amma kültürlü, ufacık çocukları bile Fransızca konuşuyor.” Kim?","İzzet Yıldızhan","Emrah","Nihat Doğan","İsmail Türüt","Bir programda söyledi, uzun süre gündemde kaldı."],
+["m","“40 km hızla gidiyorsam öndeki araçla aramdaki mesafe 40 km olmalı.” Kim?","Hilal Cebeci","Nefise Karatay","Petek Dinçöz","Pınar Altuğ","Sunucu, o zaman İstanbul–Ankara yoluna 13 araç sığacağını hatırlattı."],
+["m","Savaşı istemediğini anlatırken “Benim makyaj masrafım var, elbise masrafım var” diyen kim?","Petek Dinçöz","Hilal Cebeci","Asena","Seren Serengil","Ekran gafları arşivinden."],
+["m","“Salak olabilirim ama aptal asla.” Kim söyledi?","Asena","Petek Dinçöz","Banu Alkan","Tuğba Özay","Dansçı Asena'nın unutulmayan cümlesi."],
+["m","Sesin bedende en geç yaşlanan organ olduğunu söyleyen şarkıcı kim?","Nükhet Duru","Ajda Pekkan","Sezen Aksu","Nilüfer","Ses bir organ değil ama söz akıllarda kaldı."],
+["m","“B harfi olmasa Bülent Ülent, Bursa Ursa olurdu.” Bu derin tespit kimin?","Mahmut Tuncer","İsmail Türüt","Davut Güloğlu","Nihat Doğan","Halay kralından dil bilgisi dersi."],
+["m","“Her Türk gencine meşhur olmayı tavsiye ediyorum.” Kim?","Mirkelam","Tarkan","Çelik","Burak Kut","Doksanların koşan adamı."],
+["m","“Somali'nin başkenti neresi?” sorusuna “Bu konuda yorum yapmak istemiyorum” diyen kim?","Nefise Karatay","Hilal Cebeci","Tuğba Özay","Deniz Akkaya","Cevap Mogadişu'ydu."],
+["m","Kendini “suda batmayan denizaltı” diye tanımlayan kim?","Nihat Doğan","İzzet Yıldızhan","Emrah","Yusuf Güney","Batmayan denizaltıya gemi denir ama olsun."],
+["m","“Bugünü saymazsak perşembe haftanın son günü.” Kim?","Pınar Altuğ","Nefise Karatay","Hilal Cebeci","Ece Erken","Takvim gafları klasiği."],
+["m","Meme kanserine “şahsen karşı” olduğunu söyleyen kim?","Sinem Güven","Pınar Altuğ","Petek Dinçöz","Sibel Turnagöl","Niyet iyi, cümle efsane."],
+["m","“Bende simetri hastalığı var.” Kim?","İsmail Türüt","Mahmut Tuncer","İzzet Yıldızhan","Davut Güloğlu","Evde ampul yanınca yenisini takmadan uyuyamadığını anlatıyordu."],
+["m","Galatasaraylı futbolcularla çektirdiği fotoğrafı “Milli takım oyuncuları ve ben” diye paylaşan kim?","Yıldız Tilbe","Demet Akalın","Hande Yener","Bülent Ersoy","Fotoğrafta Selçuk İnan, Burak Yılmaz ve Olcan Adın vardı."],
+["m","Snapchat filtresiyle çekilirken “Ben geyik olmak istemiyorum, tavşan olmak istiyorum” diyen kim?","Bülent Ersoy","Ajda Pekkan","Seda Sayan","Safiye Soyman","2017'de sosyal medyayı salladı."],
+["m","Playback tartışmasında “Ben zaferlerin kadınıyım, hepinize tokadı bastım” diye paylaşım yapan kim?","Bülent Ersoy","Ajda Pekkan","Hülya Avşar","Sezen Aksu","2025 yazındaki paylaşımı gündem oldu."],
+["m","Ayrılıktan sonra “Hayatınızda ne değişti?” sorusuna “Artık lahmacun yemiyorum” diyen kim?","Bade İşçil","Hande Ataizi","Ece Erken","Seren Serengil","Mahsun Kırmızıgül'den ayrıldıktan sonra söyledi."],
+["m","Boğaz'ın ilhamını anlatırken “Bu deniz öküze bile ilham verir” diyen kim?","Serdar Ortaç","Tarkan","Yalın","Mustafa Sandal","İlhamın kaynağı net."],
+["m","“Ruhumu ılık suya basıyorum.” Bu cümle kimin?","Nil Karaibrahimgil","Sertab Erener","Göksel","Şebnem Ferah","Tespitleriyle hep gündem olur."],
+["m","“Ay'da askeri üs var” açıklamasını yapan şarkıcı kim?","Yusuf Güney","Nihat Doğan","Rafet El Roman","Emre Altuğ","Uzay konusundaki iddialarıyla da gündeme geldi."],
+["m","“Aşkolandın” kelimesini dilimize sokan kim?","Bahar Candan","Danla Bilic","Kerimcan Durmaz","Şeyma Subaşı","Sosyal medyada yıllarca dolaştı."],
+["m","Sefo ile yaptığı “Yerinde Dur” düeti için sahnede “Bu işten hiç para almadım” diyen kim?","Demet Akalın","Hande Yener","Gülşen","Hadise","Sefo videolu cevap verdi, Akalın sonra espri yaptığını söyledi."],
+["m","İngilizce basın toplantısında “What can I do sometimes” diyen teknik direktör kim?","Fatih Terim","Şenol Güneş","Mustafa Denizli","Yılmaz Vural","İmparator'un İngilizcesi efsanedir."],
+["m","Tigana'nın kilo uyarısına “4 kilo versem jokey olurum” diyen futbolcu kim?","Sergen Yalçın","Rıdvan Dilmen","Tanju Çolak","Hakan Şükür","Sergen klasiği."],
+["m","“Aynı golü iki farklı kıza hediye ettiğim bile oldu.” Kim?","Sergen Yalçın","Arda Turan","Burak Yılmaz","Emre Belözoğlu","Gol hediye etme sorusuna verdiği cevap."],
+["m","İngiltere'ye 8-0 kaybedilen maç için “Top ayağıma 9 kere değdi, zaten 9 kere santra yaptık” diyen kim?","Rıdvan Dilmen","Tanju Çolak","Oğuz Çetin","Feyyaz Uçar","Sekiz gol artı başlama vuruşu."],
+["m","“Milli takıma illa yabancı hoca gelecekse benim Alman pasaportum da var.” Kim?","Yılmaz Vural","Mustafa Denizli","Fatih Terim","Ersun Yanal","20 yılda 20 takım değiştirdiğini de o söylemişti."],
+["m","“Kovulmayan teknik direktör, teknik direktör değildir.” Kim?","Ümit Özat","Yılmaz Vural","Sergen Yalçın","Aykut Kocaman","Meslek tanımı."],
+["m","Dünya Kupası'nda vuvuzela sorusuna “Bağımsızlık var, özgürlük var, onun için çalıyorlar” diyen kim?","Şenol Güneş","Fatih Terim","Mustafa Denizli","Abdullah Avcı","Şenol Hoca felsefesi."],
+["m","Futbola “10 değil 10.5 numara” tanımını kazandıran kim?","Mustafa Denizli","Fatih Terim","Şenol Güneş","Yılmaz Vural","Forvetle orta saha arasındaki oyuncu için söyledi."],
+["m","“Öldüğümde beni İnönü'ye gömün, ciddiyim.” Hangi futbolcu?","Pascal Nouma","Ricardo Quaresma","Daniel Pancu","Alex de Souza","Beşiktaş taraftarına aşkını böyle anlattı."],
+["m","“Türkiye'de 60'ların futbolu oynanıyor.” Hangi yabancı hoca?","Bernd Schuster","Frank Rijkaard","Zico","Christoph Daum","Beşiktaş'ı çalıştırdığı dönemden."],
+["m","“Biz Fenerbahçe'yiz, 0-4 sürpriz olmaz.” Kim?","Ersun Yanal","Aykut Kocaman","Zico","Christoph Daum","Spor tarihine geçen açıklamalardan."],
+["m","Bodrum'da bir gece kulübünün tuvalet penceresinden çıkmaya çalışırken sıkışan kim?","Hande Ataizi","Ece Erken","Seren Serengil","Deniz Akkaya","1999'da fotoğraflanmamak için bu yolu denemişti."],
+["m","Seda Sayan'ın sabah programına stüdyoya motosikletle giren kim?","Bülent Serttaş","Mahmut Tuncer","Nihat Doğan","Alişan","Heyecan olsun diye yaptı, kazayla bitti."],
+["m","Kulaklarını Japon yapıştırıcısıyla geriye yapıştırıp hastanelik olan kim?","Doğa Bekleriz","Ece Erken","Tuğba Özay","Hilal Cebeci","Alerjik reaksiyon geçirdi."],
+["m","Kral TV ödüllerinde Galatasaray Başkanı Özhan Canaydın'ı “Alparslan Bey” diye tanıtan kim?","VJ Bülent","Beyazıt Öztürk","Mehmet Ali Erbil","Okan Bayülgen","Canaydın kendini tanıtmak zorunda kaldı."],
+["m","Canlı yayında telefondaki konuğunun Şişli Belediye Başkanı Mustafa Sarıgül olduğunu sonradan fark eden sunucu kim?","Seda Sayan","Müge Anlı","Esra Erol","Gülben Ergen","Sabah programı klasiği."],
+["m","Yönetmenin uzattığı “Yüzünde peçete var” kartını yanlış anlayıp konuklarına soru soran sunucu kim?","Nilgün Belgün","Seda Sayan","Hülya Avşar","Demet Akbağ","Konukları Altın Kızlar'dı."],
+["m","Savaş Ay'ın “ünlülerin benzerleri” yarışmasına kendi benzeri diye katılıp üçüncü olan kim?","Ciguli","Mahmut Tuncer","Ajdar","Nihat Doğan","Kendine benzeme yarışında bronz madalya."],
+["p","2003'te Eurovision'u kazanan sanatçımız kim?","Sertab Erener","Hadise","Şebnem Paker","Sibel Tüzün","“Everyway That I Can” ile birinci oldu."],
+["p","“Megastar” lakabı kimin?","Tarkan","Kenan Doğulu","Mustafa Sandal","Murat Boz","Tarkan Eurovision'a ise hiç katılmadı."],
+["p","“Minik Serçe” kim?","Sezen Aksu","Nilüfer","Sertab Erener","Nazan Öncel","Lakap ilk yıllarından kaldı."],
+["p","Eurovision 2010'da “We Could Be the Same” ile ikinci olan grup hangisi?","maNga","Mor ve Ötesi","Athena","Duman","Oslo'da ikincilik."],
+["p","“Düm Tek Tek” ile Eurovision'a giden kim?","Hadise","Demet Akalın","Hande Yener","Gülşen","2009'da dördüncü oldu."],
+["p","“Shake It Up Şekerim” kimin Eurovision şarkısı?","Kenan Doğulu","Tarkan","Mustafa Sandal","Serdar Ortaç","2007'de dördüncülük getirdi."],
+["p","2012'de “Love Me Back” ile Eurovision'a katılan kim?","Can Bonomo","Murat Boz","Emre Aydın","Edis","Bakü'de yedinci oldu."],
+["p","Tarkan'ın “Şımarık”ını “Kiss Kiss” adıyla söyleyip listelere giren kim?","Holly Valance","Kylie Minogue","Shakira","Britney Spears","2002'de İngiltere'de bir numara oldu."],
+["p","Athena'nın solisti kim?","Gökhan Özoğuz","Hayko Cepkin","Kaan Tangöze","Harun Tekin","İkizi Hakan da grupta."],
+["p","Duman'ın solisti kim?","Kaan Tangöze","Teoman","Ferman Akgül","Gökhan Özoğuz","Ferman Akgül ise maNga'nın solisti."],
+["p","“İsyankar” kimin hiti?","Mustafa Sandal","Tarkan","Kenan Doğulu","Yalın","2004'te Avrupa listelerine de girdi."],
+["p","“Abone” şarkısıyla 90'ları sallayan kim?","Yonca Evcimik","Aşkın Nur Yengi","Sertab Erener","Hande Yener","1991 çıkışlı."],
+["p","“Bangır Bangır” kimin şarkısı?","Gülşen","Demet Akalın","Hadise","Simge","2015'in yaz hiti."],
+["p","“Afedersin” kimin şarkısı?","Demet Akalın","Hande Yener","Gülşen","Ebru Gündeş","2006 çıkışlı."],
+["p","Yetenek Sizsiniz'den tanınıp “Cevapsız Çınlama” ile patlayan kim?","Aleyna Tilki","Zeynep Bastık","Simge","Ece Seçkin","Şarkı Emrah Karaduman'la düetti."],
+["p","Rapçi Ben Fero hangi şarkıcının adını taşıyan bir şarkı yaptı?","Demet Akalın","Hande Yener","Bülent Ersoy","Seda Sayan","2019'da çıktı."],
+["p","Ezhel'in gerçek adı ne?","Ömer Sercan İpekçioğlu","Bilgin Özçalkan","Yusuf Aktaş","Yunus Özyavuz","Bilgin Özçalkan Ceza, Yusuf Aktaş Reynmen, Yunus Özyavuz Sagopa Kajmer."],
+["p","“Derdim Olsun” ile müziğe geçen YouTuber kim?","Reynmen","Enes Batur","Orkun Işıtmak","Berkcan Güven","2019'da rekor kırdı."],
+["p","Emre Aydın solo kariyerinden önce hangi grubun solistiydi?","6. Cadde","Gripin","Model","Pinhani","“Afili Yalnızlık” sonradan geldi."],
+["p","“Değmesin Ellerimiz” hangi grubun şarkısı?","Model","Gripin","maNga","Pinhani","Solist Fatma Turgut'la."],
+["p","“Eteği Belinde” kimin şarkısı?","Manuş Baba","Mabel Matiz","Buray","Oğuzhan Koç","2017'de dillere dolandı."],
+["p","2003'teki ilk Popstar yarışmasının birincisi kim?","Abidin","Bayhan","Firdevs","Mustafa Ceceli","Bayhan üçüncü olmuştu."],
+["p","Tarkan hangi ülkede doğdu?","Almanya","Türkiye","Hollanda","Fransa","Alzey doğumlu."],
+["p","Hadise hangi ülkede doğdu?","Belçika","Almanya","Hollanda","Fransa","Mol kentinde doğdu."],
+["p","“Padişah” kimin şarkısı?","Sibel Can","Ebru Gündeş","Seda Sayan","Bülent Ersoy","Sibel Can klasiği."],
+["p","“Miş Miş” kimin şarkısı?","Simge","Aleyna Tilki","İrem Derici","Ece Seçkin","2015 çıkışlı."],
+["p","“Kalbimin Tek Sahibine” kimin şarkısı?","İrem Derici","Simge","Zeynep Bastık","Merve Özbey","Düğünlerin vazgeçilmezi."],
+["p","“Öyle Kolaysa” kimin şarkısı?","Mabel Matiz","Edis","Manuş Baba","Can Bonomo","2018 çıkışlı."],
+["p","G.O.R.A.'da hem Arif'i hem Komutan Logar'ı oynayan kim?","Cem Yılmaz","Şahan Gökbakar","Ata Demirer","Tolga Çevik","Filmi de o yazdı."],
+["p","Recep İvedik'i canlandıran kim?","Şahan Gökbakar","Cem Yılmaz","Ata Demirer","Ahmet Kural","Karakter “Dikkat Şahan Çıkabilir”den doğdu."],
+["p","“Babam ve Oğlum”un yönetmeni kim?","Çağan Irmak","Yılmaz Erdoğan","Cem Yılmaz","Nuri Bilge Ceylan","“Issız Adam” da onun filmi."],
+["p","“Kış Uykusu” ile Altın Palmiye kazanan yönetmen kim?","Nuri Bilge Ceylan","Çağan Irmak","Zeki Demirkubuz","Fatih Akın","Cannes 2014."],
+["p","“Şahsiyet” dizisiyle Uluslararası Emmy kazanan oyuncu kim?","Haluk Bilginer","Şener Şen","Halit Ergenç","Kenan İmirzalıoğlu","2019'da en iyi erkek oyuncu seçildi."],
+["p","“Müslüm” filminde Müslüm Gürses'i kim canlandırdı?","Timuçin Esen","Aras Bulut İynemli","Kenan İmirzalıoğlu","Engin Akyürek","2018 yapımı."],
+["p","“Organize İşler”in Süpermen Samet'i kim?","Tolga Çevik","Cem Yılmaz","Ata Demirer","Şahan Gökbakar","Filmi Yılmaz Erdoğan yazıp yönetti."],
+["p","“Eyyvah Eyvah” serisinin yıldızı kim?","Ata Demirer","Ahmet Kural","Şahan Gökbakar","Yılmaz Erdoğan","Klarnetçi Hüseyin Badem'i oynadı."],
+["p","“Düğün Dernek”in ikilisi hangisi?","Ahmet Kural ve Murat Cemcir","Zeki Alasya ve Metin Akpınar","Cem Yılmaz ve Ozan Güven","Yılmaz Erdoğan ve Tolga Çevik","Sivas'ta geçen komedi."],
+["p","“Aşk-ı Memnu”da Bihter'i kim oynadı?","Beren Saat","Tuba Büyüküstün","Bergüzar Korel","Songül Öden","2008 uyarlaması."],
+["p","“Aşk-ı Memnu”nun Behlül'ü kim?","Kıvanç Tatlıtuğ","Kenan İmirzalıoğlu","Burak Özçivit","Çağatay Ulusoy","Behlül kaçar."],
+["p","“Aşk-ı Memnu”da Firdevs Hanım'ı kim oynadı?","Nebahat Çehre","Hülya Avşar","Türkan Şoray","Perran Kutman","Dizinin en ikonik karakterlerinden."],
+["p","Polat Alemdar'ı kim canlandırdı?","Necati Şaşmaz","Kenan İmirzalıoğlu","Oktay Kaynarca","Erdal Beşikçioğlu","Kurtlar Vadisi 2003'te başladı."],
+["p","“Ezel”in başrolü kim?","Kenan İmirzalıoğlu","Kıvanç Tatlıtuğ","Necati Şaşmaz","Halit Ergenç","Monte Kristo'dan esinlenen intikam hikâyesi."],
+["p","“Ezel”de Ramiz Dayı'yı kim oynadı?","Tuncel Kurtiz","Şener Şen","Haluk Bilginer","Çetin Tekindor","Replikleri hâlâ paylaşılır."],
+["p","“Muhteşem Yüzyıl”da Hürrem'i ilk kim oynadı?","Meryem Uzerli","Nur Fettahoğlu","Beren Saat","Tuba Büyüküstün","Nur Fettahoğlu Mahidevran'dı."],
+["p","“Muhteşem Yüzyıl”da Kanuni'yi kim oynadı?","Halit Ergenç","Kenan İmirzalıoğlu","Engin Altan Düzyatan","Burak Özçivit","“Binbir Gece”nin Onur'u da oydu."],
+["p","“Diriliş Ertuğrul”un başrolü kim?","Engin Altan Düzyatan","Burak Özçivit","Halit Ergenç","Kenan İmirzalıoğlu","Burak Özçivit “Kuruluş Osman”ın başrolü."],
+["p","“Avrupa Yakası”nın Burhan Altıntop'u kim?","Engin Günaydın","Ata Demirer","Tolga Çevik","Cengiz Bozkurt","Ata Demirer dizide Volkan'dı."],
+["p","“Avrupa Yakası”nı kim yazdı?","Gülse Birsel","Yılmaz Erdoğan","Demet Akbağ","Gupse Özay","“Yalan Dünya” ve “Aile Arasında” da onun."],
+["p","“Leyla ile Mecnun”da Mecnun'u kim oynadı?","Ali Atay","Serkan Keskin","Ahmet Mümtaz Taylan","Osman Sonant","Serkan Keskin İsmail Abi'ydi."],
+["p","“Çukur”un Yamaç'ı kim?","Aras Bulut İynemli","Çağatay Ulusoy","Kıvanç Tatlıtuğ","Burak Deniz","Dört sezon sürdü."],
+["p","“Erkenci Kuş”ta Can Divit'i kim oynadı?","Can Yaman","Kerem Bürsin","Barış Arduç","Çağatay Ulusoy","Partneri Demet Özdemir'di."],
+["p","“Sen Çal Kapımı”nın başrol çifti hangisi?","Hande Erçel ve Kerem Bürsin","Demet Özdemir ve Can Yaman","Elçin Sangu ve Barış Arduç","Neslihan Atagül ve Burak Özçivit","Eda ile Serkan."],
+["p","Behzat Ç.'yi kim canlandırdı?","Erdal Beşikçioğlu","Necati Şaşmaz","Oktay Kaynarca","Haluk Bilginer","Ankara polisiyesi."],
+["p","Netflix'in ilk Türk orijinali “Hakan: Muhafız”ın başrolü kim?","Çağatay Ulusoy","Aras Bulut İynemli","Kıvanç Tatlıtuğ","Burak Özçivit","2018'de yayınlandı."],
+["p","“Yalı Çapkını”nın Seyran'ı kim?","Afra Saraçoğlu","Hande Erçel","Pınar Deniz","Demet Özdemir","Partneri Mert Ramazan Demir."],
+["p","“Çocuklar Duymasın”ın Haluk'u kim?","Tamer Karadağlı","Engin Günaydın","Şevket Altuğ","Mehmet Ali Erbil","Taş fırın erkeği."],
+["p","“Gibi” dizisinin yaratıcısı ve Yılmaz'ı kim?","Feyyaz Yiğit","Kıvanç Kılınç","Hasan Can Kaya","Cem Gelinoğlu","Kıvanç Kılınç dizide İlkkan'ı oynuyor."],
+["p","Uluslararası Emmy kazanan “Kara Sevda”nın erkek başrolü kim?","Burak Özçivit","Kıvanç Tatlıtuğ","Çağatay Ulusoy","Engin Akyürek","Partneri Neslihan Atagül'dü."],
+["p","“Asmalı Konak”ın Seymen Ağa'sı kim?","Özcan Deniz","Mahsun Kırmızıgül","Kenan İmirzalıoğlu","İbrahim Tatlıses","Partneri Nurgül Yeşilçay'dı."],
+["p","“Beyaz Show”un sunucusu kim?","Beyazıt Öztürk","Okan Bayülgen","Acun Ilıcalı","Cem Yılmaz","Yıllarca cuma gecelerinin adresiydi."],
+["p","“Zaga” programını kim sundu?","Okan Bayülgen","Beyazıt Öztürk","Acun Ilıcalı","Mehmet Ali Erbil","Gece kuşlarının programı."],
+["p","“Çarkıfelek” denince akla gelen sunucu kim?","Mehmet Ali Erbil","Kenan Işık","Acun Ilıcalı","Tolga Çevik","Yıllarca o çevirdi."],
+["p","“Kim Milyoner Olmak İster”in ilk sunucusu kim?","Kenan Işık","Selçuk Yöntem","Kenan İmirzalıoğlu","Murat Yıldırım","“Son kararınız mı?” sorusu ondan kaldı."],
+["p","Survivor'ı sunan ve Exxen'i kuran kim?","Acun Ilıcalı","Beyazıt Öztürk","Okan Bayülgen","Mehmet Ali Erbil","Exxen 2021'de açıldı."],
+["p","“Konuşanlar”ın sunucusu kim?","Hasan Can Kaya","Cem Yılmaz","Feyyaz Yiğit","Tolga Çevik","Seyirciyle doğaçlama sohbet."],
+["p","“Müge Anlı ile Tatlı Sert” hangi sunucunun programı?","Müge Anlı","Seda Sayan","Esra Erol","Zahide Yetiş","Bu soru hediyemiz olsun, yeni yıl geliyor."],
+["p","“Arena” programının efsane ismi kim?","Uğur Dündar","Mehmet Ali Birand","Reha Muhtar","Ali Kırca","Birand ise “32. Gün” ile bilinir."],
+["p","Hangisi MasterChef Türkiye'nin şef jürisinde yer almadı?","Arda Türkmen","Mehmet Yalçınkaya","Somer Sivrioğlu","Danilo Zanna","Arda Türkmen kendi mutfak programlarıyla tanınır."],
+["p","Tuz serpme hareketiyle “Salt Bae” olarak dünyaca tanınan kim?","Nusret Gökçe","CZN Burak","Somer Sivrioğlu","Mehmet Yalçınkaya","2017'de viral oldu."],
+["p","“Hayal mi Gerçek mi?” adlı filmi çekilen YouTuber kim?","Enes Batur","Orkun Işıtmak","Reynmen","Barış Özcan","2018'de vizyona girdi."],
+["p","2002 Dünya Kupası'nda 11. saniyede tarihin en hızlı golünü atan kim?","Hakan Şükür","İlhan Mansız","Hasan Şaş","Ümit Davala","Güney Kore'ye karşı, üçüncülük maçında."],
+["p","2000'de UEFA Kupası'nı kazanan takımımız hangisi?","Galatasaray","Fenerbahçe","Beşiktaş","Trabzonspor","Finalde Arsenal'i penaltılarla geçti."],
+["p","“Cep Herkülü” kimdir?","Naim Süleymanoğlu","Halil Mutlu","Taha Akgül","Hamza Yerlikaya","Üç olimpiyat altını var."],
+["p","Paris 2024'te eli cebinde atış yapıp gümüş alan ve dünyada viral olan kim?","Yusuf Dikeç","Mete Gazoz","Taha Akgül","Kenan Sofuoğlu","Şevval İlayda Tarhan'la karışık takımda yarıştı."],
+["p","NBA şampiyonluğu yaşayan ilk Türk basketbolcu kim?","Mehmet Okur","Hidayet Türkoğlu","Cedi Osman","Ersan İlyasova","2004'te Detroit Pistons ile."],
+["p","Tokyo 2020'de okçulukta altın madalya kazanan kim?","Mete Gazoz","Yusuf Dikeç","Taha Akgül","Ramil Guliyev","Türkiye'nin okçuluktaki ilk olimpiyat altını."],
+["p","2023'te Fenerbahçe'den Real Madrid'e transfer olan kim?","Arda Güler","Kenan Yıldız","Arda Turan","Ferdi Kadıoğlu","Arda Turan ise Barcelona'da oynamıştı."],
+["p","Kadıköy'de heykeli dikilen Brezilyalı Fenerbahçe efsanesi kim?","Alex de Souza","Roberto Carlos","Zico","Ricardo Quaresma","Heykel Yoğurtçu Parkı'nda."],
+["p","2002'de Dünya üçüncüsü olan milli takımın hocası kimdi?","Şenol Güneş","Fatih Terim","Mustafa Denizli","Ersun Yanal","Japonya ve Güney Kore'deki turnuva."],
+["p","2023 Avrupa Şampiyonu Filenin Sultanları'nın turnuva MVP'si kim oldu?","Melissa Vargas","Eda Erdem","Zehra Güneş","Ebrar Karakurt","Finalde Sırbistan'ı yendiler."],
+// ---- ikinci paket: 100 soru
+["m","Fırıncıya böceklerin nereden geldiğini sorup “Afrika'dan muzla geldi” cevabını alan haberci kim?","Uğur Dündar","Reha Muhtar","Savaş Ay","Mehmet Ali Birand","Arena baskınlarının unutulmazı."],
+["m","1997'de kutuplara gidip kıbleyi bularak namaz kılan televizyoncu kim?","Sadettin Teksoy","Uğur Dündar","Savaş Ay","Reha Muhtar","Teksoy Görevde yıllarından."],
+["m","1998 Dünya Kupası finalini stattan anlatması beklenirken evinde arkadaşlarıyla tribün havası yaratıp yayın yapan kim?","Acun Ilıcalı","Şansal Büyüka","Ercan Taner","Rıdvan Dilmen","Sebep sevgilisinin doğum günüydü."],
+["m","Yavru bir aslanı severken hayvan hamle yapınca yayında paniğe kapılan sunucu kim?","Acun Ilıcalı","Beyazıt Öztürk","Okan Bayülgen","Mehmet Ali Erbil","Yine Acun Firarda."],
+["m","Kaçırılan bir geminin güvertesine helikopterden atlayan haberci kim?","Uğur Dündar","Reha Muhtar","Mehmet Ali Birand","Ali Kırca","Aksiyon filmi gibi habercilik."],
+["m","Çarkıfelek'te yerdeki Mehmet Ali Erbil ile Aysel Gürel'in üzerine atlayıp Gürel'in kaburgalarını kıran kim?","İsmail Türüt","Mahmut Tuncer","İbrahim Tatlıses","Nihat Doğan","Aysel Gürel hastaneye kaldırılmıştı."],
+["m","Bir konseri 2,5 saat sessiz yayınlayıp “Düğmeyi kapalı unutmuşuz” açıklaması yapan kanal hangisi?","TRT","Kanal D","Show TV","atv","Sessiz sinema değil, sessiz konser."],
+["m","Kapısına “Müzemiz su altında değildir” yazısı asmak zorunda kalan Sualtı Arkeoloji Müzesi nerede?","Bodrum","Antalya","Çeşme","Kaş","Adını duyan ziyaretçiler dalış bekliyordu."],
+["m","Aurelio'nun milli takıma alınmasına “Ben Brezilya milli takımında mı oynuyorum?” diye tepki gösteren futbolcu kim?","Ali Tandoğan","Emre Belözoğlu","Tümer Metin","Volkan Demirel","Spor tarihine geçen çıkışlardan."],
+["m","Messi yerine Olcay Şahan'ı tercih edeceğini, çünkü onun Kayserili olduğunu söyleyen hoca kim?","Samet Aybaba","Yılmaz Vural","Ersun Yanal","Rıza Çalımbay","Hemşehrilik Messi'yi yener."],
+["m","Olimpiyat Stadı için “Tek güzel şeyi adının Atatürk olması” diyen kaleci kim?","Tolga Zengin","Rüştü Reçber","Volkan Demirel","Onur Kıvrak","Zemin ve rüzgâr eleştirisi."],
+["m","Maç öncesi “Sparta Prag'ı Sparta'da yeneriz” diyen kim?","Ümit Özat","Sergen Yalçın","Tuncay Şanlı","Arda Turan","Sparta Prag'ın şehri Prag'dır."],
+["m","“Galatasaray'a gelmekle kalmadım, Galatasaraylı oldum.” Hangi yıldız?","Gheorghe Hagi","Mario Jardel","Gheorghe Popescu","Claudio Taffarel","Karpatların Maradona'sı."],
+["m","“3 numarayla Bülent Korkmaz gibi bu kulüpte efsane olmak istiyorum.” Kim?","Felipe Melo","Wesley Sneijder","Didier Drogba","Fernando Muslera","Galatasaray yıllarından."],
+["m","2007 yılbaşı gecesi kalabalık coşunca yayında olduğunu unutan muhabirin “Anaam, coştu bunlar!” çıkışı hangi kanalda yaşandı?","SkyTürk","NTV","CNN Türk","Habertürk","Yılbaşı yayınlarının efsanesi. Bu gece siz de coşun."],
+["m","Canlı yayında “Ne dedin sen?” deyip Hande Ataizi'ye tokat atan kim?","Sevda Demirel","Seren Serengil","Deniz Akkaya","Ece Erken","Ekran tarihinin en bilinen anlarından."],
+["m","Gazetecilere eski sevgilisinden gelen mesajı gösterip sonra telefonunu fırlatan kim?","Nihat Doğan","Emrah","İzzet Yıldızhan","Yusuf Güney","“Bunu size niye gösteriyorum ki” diyerek attı."],
+["m","Ana haberde kar altında oynayan sokak köpeklerini görünce “Onların keyfi yerinde tabii” diyen kim?","Mehmet Ali Birand","Ali Kırca","Reha Muhtar","Uğur Dündar","Asıl derdi insanların eve nasıl döneceğiydi."],
+["m","Telegol'de Galatasaray'ı anlatırken “Herkes mutluluk çubuğu yaktı” diyen yorumcu kim?","Ziya Şengül","Erman Toroğlu","Ahmet Çakar","Sinan Engin","Tütsü demek istiyordu."],
+["m","Yayında Erman Toroğlu'nu “Hop hoca hop!” diye frenleyen sunucu kim?","Şansal Büyüka","Güntekin Onay","Ercan Taner","Hıncal Uluç","Maraton programı klasiği."],
+["m","“Bayern futbolumu beğenip almak istedi, beni araştırınca vazgeçti.” Kim?","Sergen Yalçın","Tanju Çolak","Rıdvan Dilmen","Hakan Şükür","Öz eleştirinin zirvesi."],
+["m","“Ferguson'la aynı yıl başladık; o hâlâ aynı takımda, ben 20 yılda 20 takım değiştirdim.” Kim?","Yılmaz Vural","Mustafa Denizli","Samet Aybaba","Ümit Özat","Takım koleksiyoncusu."],
+["m","“Eskiden futbolu fakirler oynar, zenginler izlerdi; şimdi zenginler oynuyor, fakirler izliyor.” Kim?","Şenol Güneş","Fatih Terim","Mustafa Denizli","Yılmaz Vural","Öğretmen kökenli hocadan toplum dersi."],
+["m","“İspanya'da yarım sezonda almadığım darbeyi burada bir hazırlık maçında aldım.” Hangi futbolcu?","Simao","Ricardo Quaresma","Guti","Roberto Carlos","Beşiktaş'ta oynadığı dönemde söyledi."],
+["m","“Türk futbolunda her şeyden biraz var ama hiçbir şey tam yok.” Hangi yabancı hoca?","Frank Rijkaard","Bernd Schuster","Zico","Vicente del Bosque","Galatasaray'ı çalıştırdığı dönemden."],
+["m","Sanatçıların Instagram'dan para kazanmasından utandığını söyleyip influencer'lara yüklenen kim?","Okan Bayülgen","Cem Yılmaz","Teoman","Haluk Bilginer","Sert çıkışlarıyla bilinir."],
+["m","2026'da Instagram profiline ilk kez eşi Ozan Çolakoğlu'nun soyadını ekleyip espri konusu olan kim?","Gülşen","Hadise","Demet Akalın","Sıla","10 yıllık evlilikten sonra geldi."],
+["m","“Türk sineması değil, Türkiye sineması diyelim” sözü kime ait?","Haluk Bilginer","Şener Şen","Yılmaz Erdoğan","Cem Yılmaz","Söz 2026'da yeniden gündeme geldi."],
+["m","“Bellydancing” ile tanınan ve adını yurt dışında doğru okunsun diye böyle yazdığını söyleyen kim?","İnji","Zeynep Bastık","Melike Şahin","Aleyna Tilki","Asıl adı İnci."],
+["m","Adının Türkan Şoray'dan geldiğini, babasının bir sakız fotoğrafından esinlendiğini anlatan komedyen kim?","Şoray Uzun","Şahan Gökbakar","Ata Demirer","Tolga Çevik","Ailesi kız bekliyormuş."],
+["p","Mor ve Ötesi'nin solisti kim?","Harun Tekin","Kaan Tangöze","Ferman Akgül","Gökhan Özoğuz","Grup 2008'de “Deli” ile Eurovision'a gitti."],
+["p","“Gülümse” kimin şarkısı?","Sezen Aksu","Nilüfer","Sertab Erener","Nazan Öncel","1991 tarihli albüme adını verdi."],
+["p","“Kuzu Kuzu” kimin şarkısı?","Tarkan","Murat Boz","Kenan Doğulu","Mustafa Sandal","2001'de çıktı."],
+["p","“Sil Baştan” kimin şarkısı?","Şebnem Ferah","Özlem Tekin","Aylin Aslım","Göksel","Rock'ın güçlü seslerinden."],
+["p","“Senden Daha Güzel” hangi grubun şarkısı?","Duman","maNga","Mor ve Ötesi","Athena","Konserlerin toplu söyleme anı."],
+["p","“Çakkıdı” kimin şarkısı?","Kenan Doğulu","Tarkan","Mustafa Sandal","Serdar Ortaç","2006 yazının hiti."],
+["p","“Janti” kimin şarkısı?","Murat Boz","Edis","Buray","Kenan Doğulu","2016 çıkışlı."],
+["p","“Romeo” kimin şarkısı?","Hande Yener","Demet Akalın","Gülşen","Hadise","2007 çıkışlı."],
+["p","“Çok Çok” kimin şarkısı?","Edis","Murat Boz","Buray","Reynmen","2017 çıkışlı."],
+["p","“Benimle Oynama” kimin 90'lar hiti?","Burak Kut","Çelik","Mirkelam","Tarkan","Saç modeli de en az şarkı kadar ünlüydü."],
+["p","“Ateşteyim” kimin şarkısı?","Çelik","Burak Kut","Mustafa Sandal","Yalın","1994 çıkışlı."],
+["p","“Med Cezir” kimin şarkısı?","Levent Yüksel","Kayahan","Kıraç","Yaşar","1993 çıkışlı albümünden."],
+["p","“Gamsız Hayat” kimin şarkısı?","Candan Erçetin","Sertab Erener","Nazan Öncel","Funda Arar","Düğünlerde hâlâ çalar."],
+["p","“Delikanlım” kimin şarkısı?","Yıldız Tilbe","Sibel Can","Ebru Gündeş","Sezen Aksu","1994'te çıkış yaptı."],
+["p","“Karabiberim” kimin şarkısı?","Serdar Ortaç","Tarkan","Mustafa Sandal","Çelik","90'lar pop klasiği."],
+["p","“Diva” denince akla kim gelir?","Bülent Ersoy","Ajda Pekkan","Sezen Aksu","Sibel Can","Ajda Pekkan ise Süperstar."],
+["p","“Süperstar” lakabı kimin?","Ajda Pekkan","Sezen Aksu","Nilüfer","Sibel Can","Aynı adlı albüm serisi de var."],
+["p","İstanbul'daki Eurovision 2004'te “For Real” ile bizi temsil eden grup hangisi?","Athena","maNga","Mor ve Ötesi","Duman","Dördüncü oldular."],
+["p","Eurovision 2008'e “Deli” ile giden grup hangisi?","Mor ve Ötesi","maNga","Athena","Duman","Yedinci oldular."],
+["p","Sezen Aksu Eurovision sahnesinde Türkiye'yi kaç kez temsil etti?","Hiç","1 kez","2 kez","3 kez","Ulusal elemelere katıldı ama hiç seçilmedi."],
+["p","“İstanbul'da Sonbahar” kimin şarkısı?","Teoman","Duman","Emre Aydın","Yalın","“Paramparça” da onun."],
+["p","“Vizontele”yi yazan ve yönetenlerden olan kim?","Yılmaz Erdoğan","Cem Yılmaz","Çağan Irmak","Ata Demirer","Filmde Deli Emin'i de oynadı."],
+["p","“Issız Adam”da Alper'i kim oynadı?","Cemal Hünal","Kıvanç Tatlıtuğ","Engin Akyürek","Mehmet Günsür","Partneri Melis Birkan'dı."],
+["p","“7. Koğuştaki Mucize”de Memo'yu kim oynadı?","Aras Bulut İynemli","Çağatay Ulusoy","Kıvanç Tatlıtuğ","Burak Deniz","2019 yapımı."],
+["p","“Gümüş” dizisinde Gümüş'ü kim oynadı?","Songül Öden","Beren Saat","Tuba Büyüküstün","Bergüzar Korel","Dizi Arap dünyasında fenomen oldu."],
+["p","“Binbir Gece”nin Şehrazat'ı kim?","Bergüzar Korel","Beren Saat","Songül Öden","Tuba Büyüküstün","Partneri Halit Ergenç'le sonra evlendi."],
+["p","“Fatmagül'ün Suçu Ne”de Kerim'i kim oynadı?","Engin Akyürek","Kıvanç Tatlıtuğ","Kenan İmirzalıoğlu","Buğra Gülsoy","Buğra Gülsoy dizide Vural'dı."],
+["p","“Kuzey Güney”de Güney'i kim oynadı?","Buğra Gülsoy","Kıvanç Tatlıtuğ","Engin Akyürek","Çağatay Ulusoy","Kuzey ise Kıvanç Tatlıtuğ'du."],
+["p","“Medcezir”in Mira'sı kim?","Serenay Sarıkaya","Hazal Kaya","Neslihan Atagül","Hande Erçel","Yaman'ı Çağatay Ulusoy oynadı."],
+["p","“Kiralık Aşk”ın çifti hangisi?","Elçin Sangu ve Barış Arduç","Hande Erçel ve Kerem Bürsin","Demet Özdemir ve Can Yaman","Serenay Sarıkaya ve Çağatay Ulusoy","Defne ile Ömer."],
+["p","“Poyraz Karayel”in başrolü kim?","İlker Kaleli","Engin Akyürek","Kenan İmirzalıoğlu","Burak Özçivit","Üç sezon sürdü."],
+["p","“Öyle Bir Geçer Zaman ki”nin Ali Kaptan'ı kim?","Erkan Petekkaya","Halit Ergenç","Kenan İmirzalıoğlu","Tamer Karadağlı","Akarsu ailesinin babası."],
+["p","“Yabancı Damat”ın Niko'su kim?","Özgür Çevik","Mehmet Günsür","Kıvanç Tatlıtuğ","Özcan Deniz","Nazlı'yı Nehir Erdoğan oynadı."],
+["p","“Bir Başkadır”da Meryem'i kim oynadı?","Öykü Karayel","Funda Eryiğit","Tülin Özen","Defne Kayalar","2020'nin en çok konuşulan dizisi."],
+["p","Uluslararası Emmy kazanan “Yargı”nın başrol çifti hangisi?","Pınar Deniz ve Kaan Urgancıoğlu","Afra Saraçoğlu ve Mert Ramazan Demir","Hande Erçel ve Kerem Bürsin","Demet Özdemir ve Can Yaman","Ceylin ile Ilgaz."],
+["p","“Arka Sokaklar”ın Rıza Baba'sı kim?","Zafer Ergin","Şevket Çoruh","Özgür Ozan","Savaş Dinçel","Dizi 2006'dan beri sürüyor."],
+["p","“Ekmek Teknesi”nin Nusrettin Baba'sı kim?","Savaş Dinçel","Zafer Ergin","Şevket Altuğ","Münir Özkul","Hikâyeleriyle mahalleyi toplardı."],
+["p","“Leyla ile Mecnun”un Erdal Bakkal'ı kim?","Cengiz Bozkurt","Serkan Keskin","Ali Atay","Osman Sonant","Mahallenin en kurnaz esnafı."],
+["p","“Kurtlar Vadisi”nde Süleyman Çakır'ı kim oynadı?","Oktay Kaynarca","Gürkan Uygun","Kenan Çoban","Necati Şaşmaz","Çakır için gıyabi cenaze namazı bile kılındı."],
+["p","“Ezel”in Eyşan'ı kim?","Cansu Dere","Tuba Büyüküstün","Beren Saat","Bergüzar Korel","Dizinin kilit karakteri."],
+["p","“Muhteşem Yüzyıl”da Pargalı İbrahim'i kim oynadı?","Okan Yalabık","Halit Ergenç","Mehmet Günsür","Engin Öztürk","Mehmet Günsür Şehzade Mustafa'ydı."],
+["p","“Aşk-ı Memnu”nun Adnan Bey'i kim?","Selçuk Yöntem","Halit Ergenç","Haluk Bilginer","Tamer Karadağlı","Sonra “Kim Milyoner Olmak İster”i de sundu."],
+["p","“Adını Feriha Koydum”un Feriha'sı kim?","Hazal Kaya","Serenay Sarıkaya","Neslihan Atagül","Hande Erçel","Partneri Çağatay Ulusoy'du."],
+["p","2013 yapımı “Çalıkuşu”nda Feride'yi kim oynadı?","Fahriye Evcen","Hazal Kaya","Beren Saat","Tuba Büyüküstün","Partneri Burak Özçivit'le sonra evlendi."],
+["p","Recep İvedik filmlerinin yönetmeni kim?","Togan Gökbakar","Şahan Gökbakar","Cem Yılmaz","Yılmaz Erdoğan","Şahan'ın kardeşi."],
+["p","“A.R.O.G” hangi filmin devamı?","G.O.R.A.","Hokkabaz","Vizontele","Yahşi Batı","Arif bu kez taş devrine gidiyor."],
+["p","“Bir Demet Tiyatro”da Yılmaz Erdoğan'ın partneri kimdi?","Demet Akbağ","Gülse Birsel","Perran Kutman","Ayşen Gruda","Programa adını da o verdi."],
+["p","“Çok Güzel Hareketler Bunlar” hangi kuruluşun gösterisi?","BKM","Devlet Tiyatroları","TRT","Dostlar Tiyatrosu","Beşiktaş Kültür Merkezi."],
+["p","Türkiye Euro 2008'de nereye kadar yükseldi?","Yarı final","Çeyrek final","Final","Grup aşaması","Son dakika gollerinin turnuvası."],
+["p","Hidayet Türkoğlu 2009'da hangi takımla NBA finali oynadı?","Orlando Magic","Los Angeles Lakers","San Antonio Spurs","Detroit Pistons","Rakip Lakers'tı."],
+["p","Nihat Kahveci İspanya'da hangi takımda parladı?","Real Sociedad","Sevilla","Valencia","Real Betis","Kovacevic'le efsane ikili oldular."],
+["p","Tugay Kerimoğlu İngiltere'de hangi kulübün efsanesi oldu?","Blackburn Rovers","Bolton","Newcastle United","Aston Villa","Sekiz sezon forma giydi."],
+["p","Rüştü Reçber 2003'te hangi dev kulübe transfer oldu?","Barcelona","Real Madrid","Inter","Arsenal","Fenerbahçe'den gitti."],
+["p","Alperen Şengün NBA'e hangi takımda adım attı?","Houston Rockets","San Antonio Spurs","Oklahoma City Thunder","Cleveland Cavaliers","2021 draftından."],
+["p","Ramil Guliyev 2017'de hangi mesafede dünya şampiyonu oldu?","200 metre","100 metre","400 metre","110 metre engelli","Londra'da altın madalya."],
+["p","Busenaz Sürmeneli Tokyo 2020'de hangi branşta altın kazandı?","Boks","Güreş","Tekvando","Judo","Türkiye'nin bokstaki ilk olimpiyat altını."],
+["p","“Kızılcık Şerbeti” hangi kanalda yayınlanıyor?","Show TV","Kanal D","Star TV","atv","2022'de başladı."],
+["p","Netflix dizisi “Kulüp”te Matilda'yı kim oynadı?","Gökçe Bahadır","Öykü Karayel","Demet Evgar","Songül Öden","1950'ler İstanbul'unda geçiyor."],
+["p","Netflix'in “Şahmaran” dizisinin başrolü kim?","Serenay Sarıkaya","Hande Erçel","Pınar Deniz","Afra Saraçoğlu","Partneri Burak Deniz."],
+["p","Netflix dizisi “Terzi”de Peyami'yi kim oynadı?","Çağatay Ulusoy","Kıvanç Tatlıtuğ","Aras Bulut İynemli","Kerem Bürsin","Üç sezon sürdü."],
+["p","Netflix dizisi “Atiye”nin başrolü kim?","Beren Saat","Tuba Büyüküstün","Serenay Sarıkaya","Cansu Dere","Göbeklitepe'de geçen hikâye."],
+["p","“Masumlar Apartmanı”nın Han'ı kim?","Birkan Sokullu","İlker Kaleli","Barış Arduç","Engin Akyürek","Temizlik takıntılı ailenin oğlu."],
+["p","“Sadakatsiz”de Volkan'ı kim oynadı?","Caner Cindoruk","Engin Akyürek","Halit Ergenç","Kenan İmirzalıoğlu","Asya'yı Cansu Dere oynadı."],
+["p","“Kırmızı Oda”nın Doktor Hanım'ı kim?","Binnur Kaya","Demet Evgar","Nurgül Yeşilçay","Gülse Birsel","Gülseren Budayıcıoğlu'nun kitabından."],
+["p","“Bay Yanlış”ın başrol çifti hangisi?","Can Yaman ve Özge Gürel","Kerem Bürsin ve Hande Erçel","Barış Arduç ve Elçin Sangu","Çağatay Ulusoy ve Hazal Kaya","İkili daha önce “Dolunay”da da oynadı."],
+["p","“Camdaki Kız”ın Nalan'ı kim?","Burcu Biricik","Hande Erçel","Pınar Deniz","Demet Özdemir","Yine bir Budayıcıoğlu uyarlaması."],
+["p","“Ölümlü Dünya” filminin yönetmeni kim?","Ali Atay","Cem Yılmaz","Yılmaz Erdoğan","Onur Ünlü","Mecnun kamera arkasına geçti."],
+["p","“Bergen” filminde Bergen'i kim canlandırdı?","Farah Zeynep Abdullah","Serenay Sarıkaya","Beren Saat","Hazal Kaya","2022'nin gişe rekortmeni."],
+["p","“Ayla” filminde genç Süleyman Astsubay'ı kim oynadı?","İsmail Hacıoğlu","Çetin Tekindor","Aras Bulut İynemli","Kıvanç Tatlıtuğ","Çetin Tekindor karakterin yaşlılığını oynadı."],
+["p","Naim Süleymanoğlu'nu anlatan “Cep Herkülü” filminde Naim'i kim oynadı?","Hayat Van Eck","Aras Bulut İynemli","Çağatay Ulusoy","Burak Deniz","2019 yapımı."],
+["p","Netflix'te “Erşan Kuneri”yi canlandıran kim?","Cem Yılmaz","Şahan Gökbakar","Ata Demirer","Tolga Çevik","Karakter G.O.R.A.'dan çıktı."],
+["p","“Antidepresan” düetinde Mabel Matiz'e kim eşlik etti?","Mert Demir","Sefo","Semicenk","Edis","2022'nin en çok dinlenenlerinden."],
+["p","“Bilmem Mi?” kimin şarkısı?","Sefo","Semicenk","Reynmen","Uzi","2021'de listeleri salladı."],
+["p","“Geceler” kimin şarkısı?","Ezhel","Uzi","Murda","Ben Fero","“Müptezhel” albümünden."],
+["p","“Uslanmıyor Bu” kimin şarkısı?","Zeynep Bastık","Simge","Hadise","İrem Derici","“Felaket” de onun."],
+["p","“Aşk Kaç Beden Giyer?” kimin şarkısı?","Hadise","Demet Akalın","Gülşen","Hande Yener","2011 çıkışlı."],
+["p","“Diva Yorgun” ve “Nasır” kimin şarkıları?","Melike Şahin","Sıla","Gaye Su Akyol","Nil Karaibrahimgil","Eski Baba Zula solisti."],
+["p","2022'de çıkan “Geççek” kimin şarkısı?","Tarkan","Kenan Doğulu","Murat Boz","Edis","Megastar'ın umut şarkısı."],
+["p","“Seni Dert Etmeler” hangi grubun şarkısı?","Madrigal","Duman","Yüzyüzeyken Konuşuruz","Dolu Kadehi Ters Tut","2018 çıkışlı."],
+["p","“Dinle Beni Bi'” hangi grubun şarkısı?","Yüzyüzeyken Konuşuruz","Madrigal","Dolu Kadehi Ters Tut","Adamlar","Kısaca YYK."],
+["p","“Mevzular Açık Mikrofon”un sunucusu kim?","Oğuzhan Uğur","Hasan Can Kaya","Okan Bayülgen","Candaş Tolga Işık","Babala TV'nin kurucusu."],
+["p","Gaflarıyla da bilinen hangi isim Survivor 2023 şampiyonu oldu?","Nefise Karatay","Nisa Bölükbaşı","Aleyna Kalaycıoğlu","Sema Aydemir","Somali'nin başkentini bilmese de adayı fethetti."],
+["p","MasterChef Türkiye 2021 şampiyonu kim?","Eren Kaşıkçı","Serhat Doğramacı","Metin Yavuz","Cemre Uyanık","Serhat 2020, Metin 2022, Cemre 2019 şampiyonu."],
+["p","Kenan Yıldız hangi İtalyan kulübünde parladı?","Juventus","Milan","Inter","Roma","10 numarayı giydi."],
+["p","Hakan Çalhanoğlu 2021'de Milan'dan hangi takıma geçti?","Inter","Juventus","Napoli","Roma","Ezeli rakibe bedelsiz gitti."],
+["p","Euro 2024'te Avusturya maçının son saniyesindeki efsane kurtarışı kim yaptı?","Mert Günok","Altay Bayındır","Uğurcan Çakır","Volkan Demirel","Baumgartner'in kafasını çıkardı."],
+["p","Euro 2024'te Avusturya'ya iki gol atan stoperimiz kim?","Merih Demiral","Kaan Ayhan","Abdülkerim Bardakcı","Samet Akaydin","İlk golü 57. saniyede attı."],
+["p","Tribünlerin “Aşkın Olayım” ile bağrına bastığı Galatasaraylı golcü kim?","Mauro Icardi","Victor Osimhen","Dries Mertens","Radamel Falcao","Şarkı Simge'nin."],
+["p","Jose Mourinho 2024'te hangi takımımızın başına geçti?","Fenerbahçe","Galatasaray","Beşiktaş","Trabzonspor","Basın toplantıları olay oldu."],
+["k","Tellere elle basılıp saz sesi çıkarılan piyano eseri “Kara Toprak”ın bestecisi kim?","Fazıl Say","Gülsin Onay","İdil Biret","Can Çakmur","En çok çalınan eserlerinden biri."],
+["k","Fazıl Say'ın “Kara Toprak”ı hangi halk ozanından esinlenir?","Âşık Veysel","Neşet Ertaş","Âşık Mahzuni Şerif","Karacaoğlan","Adını Veysel'in türküsünden alır."],
+["k","Fazıl Say hangi şehirde doğdu?","Ankara","İstanbul","İzmir","Eskişehir","1970 doğumlu."],
+["k","Fazıl Say'ın Mozart'ın Türk Marşı'ndan yaptığı caz yorumunun adı ne?","Alla Turca Jazz","Rondo Swing","Mozart Blues","Turkish Delight","Bis parçası olarak salonları ayağa kaldırır."],
+["k","Fazıl Say hangi şairin dizelerinden bir oratoryo besteledi?","Nâzım Hikmet","Orhan Veli","Can Yücel","Cemal Süreya","Eserin adı “Nâzım”."],
+["k","Fazıl Say'ın 2018'deki Troya Yılı için yazdığı eser hangisi?","Truva Sonatı","İstanbul Senfonisi","Mezopotamya Senfonisi","Kara Toprak","Dördü de onun eseri, sonat olan Truva."],
+["k","Fazıl Say'ın keman konçertosunun adı ne?","Haremde 1001 Gece","Boğaz'da Bir Gece","Saray Rüyası","Lale Devri","Patricia Kopatchinskaja için yazdı."],
+["k","Fazıl Say'ın “İlk Şarkılar” albümünde şarkıları kim seslendirdi?","Serenad Bağcan","Sertab Erener","Candan Erçetin","Şebnem Ferah","Devamında “Yeni Şarkılar” geldi."],
+["k","Fazıl Say'ın kızı için yazdığı eserin adı ne?","Kumru","Serenad","Nazlı","Leyla","Kızının adı da Kumru."],
+["k","Fazıl Say 2016'da hangi bestecinin adını taşıyan uluslararası ödülü aldı?","Beethoven","Mozart","Chopin","Bach","Bonn'da verilen Uluslararası Beethoven Ödülü."],
+["k","Ahmed Adnan Saygun 2. Piyano Konçertosu'nu hangi piyaniste ithaf etti?","Gülsin Onay","İdil Biret","Verda Erman","Ayşegül Sarıca","Onay dünyada Saygun yorumlarıyla tanınır."],
+["k","Gülsin Onay en çok hangi bestecimizin yorumcusu olarak bilinir?","Ahmed Adnan Saygun","Ulvi Cemal Erkin","Cemal Reşit Rey","Necil Kazım Akses","Devlet sanatçısı ve UNICEF iyi niyet elçisi."],
+["k","1948'de çıkarılan “Harika Çocuklar Yasası” kimler için hazırlandı?","İdil Biret ve Suna Kan","Gülsin Onay ve Fazıl Say","Güher ve Süher Pekinel","Verda Erman ve Ayla Erduran","İkisi de Paris'e gönderildi."],
+["k","Karajan'la da çalışmış ikiz piyano ikilimiz hangisi?","Güher ve Süher Pekinel","İdil Biret ve Suna Kan","Gülsin Onay ve Erkin Onay","Fazıl Say ve Serenad Bağcan","İki piyano repertuvarının dünyaca ünlü isimleri."],
+["k","2018'de Japonya'daki Hamamatsu Piyano Yarışması'nı kazanan genç piyanistimiz kim?","Can Çakmur","İlyun Bürkev","Emre Elivar","Fazıl Say","Ankara doğumlu."],
+["k","Pink Floyd şarkılarını klasik piyanoya uyarlamasıyla tanınan piyanist kim?","AyşeDeniz Gökçin","Büşra Kayıkçı","Anjelika Akbar","Gülsin Onay","Projenin adı “Pink Floyd Classical Concept”."],
+["k","Hangisi caz piyanisti olarak tanınır?","Kerem Görsev","Gülsin Onay","İdil Biret","Can Çakmur","Türkiye'de cazın en bilinen piyanistlerinden."],
+["k","Taksim Trio'nun klarnetçisi kim?","Hüsnü Şenlendirici","Serkan Çağrı","Selim Sesler","Mustafa Kandıralı","Üçlünün diğer üyeleri İsmail Tunçbilek ve Aytaç Doğan."],
+["m","Hangisi 2026'da boşandı?","Pelin Karahan","Zeynep Bastık","Gülşen","Derya Uluğ","Bedri Güntay'la 2014'te başlayan evliliği nisanda bitti. Bastık ve Uluğ ise 2026'da evlendi."],
+["m","Hangisi 2026'da evlendi?","Hasan Can Kaya","Mehmet Ali Erbil","Erkan Kolçak Köstendil","Mauro Icardi","Diğer üçü 2026'da boşandı."],
+["m","Hangisi 2026'da boşanmadı?","Hasan Can Kaya","Pelin Karahan","Deniz Baysal","İrem Helvacıoğlu","O tam tersine haziranda evlendi."],
+["m","Hangisi 2026'da evlenmedi?","Pelin Karahan","Zeynep Bastık","Derya Uluğ","Damla Sönmez","Karahan 2026'da boşananlar listesinde."],
+["m","Mehmet Ali Erbil'in 2026'da biten evliliği kaçıncı evliliğiydi?","Altıncı","Üçüncü","Dördüncü","Sekizinci","Gülseren Ceylan'la evliliği yaklaşık yedi ay sürdü."],
+["m","Hasan Can Kaya 2026'da nikâhını nerede kıydı?","New York","Las Vegas","Roma","Londra","Türkevi'nde, Duygu Karabaş'la."],
+["m","2026'nın ilk ünlü nikâhını ocakta Las Vegas'ta kıyan oyuncu kim?","Yasemin Kay Allen","Sibel Kekilli","Damla Sönmez","Hira Koyuncuoğlu","Erdal Kaya ile evlendi, yakınları nikâha çevrim içi katıldı."],
+["m","Zeynep Bastık 2026'da kiminle evlendi?","Serkay Tütüncü","Mert Demir","İlker Kaleli","Asil Gök","2 Eylül'de Çeşme'de, ardından İstanbul'da düğün yaptılar."],
+["m","Derya Uluğ 2026'da kiminle evlendi?","Asil Gök","Serkay Tütüncü","Burak Bulut","Mert Demir","Müzisyen ve aranjör Asil Gök'le kasımda evlendi."],
+["m","Boşandıktan 10 yıl sonra 2026'da eski eşiyle yeniden evlenen kim?","Zeynep Casalini","Pelin Karahan","Deniz Baysal","Cansu Tosun","Tahsin Berk'le Bodrum'da ikinci kez evlendi."],
+["m","2026'da Roma'da sade bir törenle evlenen oyuncu kim?","Burak Yörük","Hasan Can Kaya","Kutsi","Serkay Tütüncü","Müzisyen Tuana Yılmaz'la evlendi."],
+["m","Kasım 2026'da üçüncü kez nikâh masasına oturan şarkıcı kim?","Kutsi","Burak Bulut","Mert Demir","Edis","Mimar Sevda Sönmez'le evlendi."],
+["m","2026'da 8 yıllık evliliği Gemlik Adliyesi'nde tek celsede biten çift hangisi?","Erkan Kolçak Köstendil ve Cansu Tosun","Deniz Baysal ve Barış Yurtçu","Pelin Karahan ve Bedri Güntay","Saadet Işıl Aksoy ve Pamir Kıraner","Dört çift de 2026'da boşandı, Gemlik'teki onlardı."],
+["m","2026'da biten ünlü evlilikleri arasında en uzunu (24 yıl) kimindi?","Jess Molho","Pelin Karahan","Deniz Baysal","Mehmet Ali Erbil","Zeynep Molho'yla anlaşmalı boşandılar."],
+["m","2026'da boşanan ünlüler arasında evliliği en kısa süren kimdi?","Mehmet Ali Erbil","Burak Bulut","İrem Helvacıoğlu","Deniz Baysal","Burak Bulut'un evliliği 9 ay, Helvacıoğlu'nunki 1,5 yıl sürmüştü."],
+["m","Sıla'nın 2026'da biten 6 yıllık birlikteliği kiminleydi?","İlker Kaleli","Mert Demir","Serkay Tütüncü","Kerem Bürsin","Yılı ayrılıkla kapatan çiftlerden."],
+["m","Serenay Sarıkaya 2026'da kimden ayrıldı?","Mert Demir","İlker Kaleli","Çağatay Ulusoy","Kerem Bürsin","“Antidepresan”ın sesi."],
+["m","Mart 2026'da Wanda Nara'yla resmen boşandığını duyuran futbolcu kim?","Mauro Icardi","Victor Osimhen","Dries Mertens","Lucas Torreira","Uzun süren olaylı ayrılık dosyası kapandı."],
+["m","2026'nın ilk “ünlü annesi” kim oldu?","Bestemsu Özdemir","Merve Dizdar","Melike Şahin","Vildan Atasever","Dördü de 2026'da anne oldu, ilki oydu."],
+["m","Şebnem Ferah Haziran 2026'daki dönüş konserinden önce sahnelere kaç yıl ara vermişti?","6 yıl","2 yıl","10 yıl","15 yıl","KüçükÇiftlik Park konserine bilet bulmak neredeyse imkânsızdı."],
+["m","Filenin Sultanları 2026 Avrupa Şampiyonası finalinde hangi takımı yendi?","İtalya","Sırbistan","Polonya","Hollanda","Final 3-2 bitti."],
+["m","A Milli Futbol Takımı 2026'da kaç yıl aradan sonra Dünya Kupası bileti aldı?","24 yıl","12 yıl","16 yıl","20 yıl","Önceki katılım 2002'ydi."],
+["m","2026'da evlenen Sibel Kekilli dünyada hangi diziyle tanınıyor?","Game of Thrones","Dark","La Casa de Papel","Vikings","Dizide Shae'yi oynadı."],
+["m","Fazıl Say 2019'da piyanist Ece Dağıstan'la hangi şehirde evlendi?","Milano","Paris","Viyana","İstanbul","Evlilik üç yıl sürdü."],
+["m","Boşanmasını “Adliyeye el ele girdik, el ele çıktık” diye duyuran kim?","Fazıl Say","Cem Yılmaz","Teoman","Kenan Doğulu","Ece Dağıstan'la Beykoz Adliyesi'nde boşandılar."],
+["m","Evliyken “Ayrı evlerde yaşıyoruz, sırt çantamızla gidip geliyoruz” diyen çift hangisiydi?","Fazıl Say ve Ece Dağıstan","Gülşen ve Ozan Çolakoğlu","Barış Arduç ve Gupse Özay","Kenan Doğulu ve Beren Saat","Açıklama günlerce tartışıldı."],
+["m","Fazıl Say'ın evlendiği Aslıhan And hangi çalgının sanatçısı?","Flüt","Keman","Viyolonsel","Arp","İstanbul'daki evinde sade bir törenle evlendiler."],
+["m","Fazıl Say hangi takımın ateşli taraftarı?","Fenerbahçe","Galatasaray","Beşiktaş","Trabzonspor","Bunu sık sık dile getirir."]
+];
+
+// ---------- Ayarlar ve durum
+const DUR=15000,ROUNDS=29,PER=10,KEY="kdky27b";
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString("tr-TR"),rnd=a=>a[Math.random()*a.length|0];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let mode=null,me=0,room=null,myName="Berk";
+let G={ph:"lobby",r:0,qi:0,id:0,o:[0,1,2,3],n:["Berk","Deniz"],sc:[0,0],rs:[0,0],w:[0,0],lk:[false,false],an:[null,null],pt:[0,0],st:[0,0]};
+let SAVE={used:[],sc:[0,0],w:[0,0],r:0,n:null};
+let roundIds=[],priv=[null,null],t0=0,tmr=0,curKey="",myPick=null,shown="";
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+
+// ---------- Ses
+let AC=null,muted=false;
+function tone(f,d,t=0,type="triangle",v=.12){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d)}catch(e){}}
+const sfx={ok(){[523,659,784,1047].forEach((f,i)=>tone(f,.18,i*.08))},bad(){tone(196,.25,0,"sawtooth");tone(147,.45,.2,"sawtooth")},lock(){tone(880,.08)},fan(){[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.22,i*.13,"square",.08))},tick(){tone(1200,.04,0,"square",.05)}};
+$("#mute").onclick=()=>{muted=!muted;$("#mute").textContent="Ses: "+(muted?"kapalı":"açık")};
+
+// ---------- Efektler: kar, konfeti, havai fişek
+const cv=$("#fx"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;let P=[],fw=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener("resize",size);
+if(!still)for(let i=0;i<70;i++)P.push({s:1,x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*3,vy:.4+Math.random()*1.2,ph:Math.random()*6});
+function burst(x,y,n=90,up=1){if(still)return;const cs=["#f6c453","#e5484d","#1f9d6b","#3f8cff","#f4f1e8"];for(let i=0;i<n;i++){const a=Math.random()*6.28,v=3+Math.random()*8;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4*up,c:rnd(cs),r:3+Math.random()*4,l:90+Math.random()*50,rot:Math.random()*6})}}
+function emoji(list,n=14){if(still)return;for(let i=0;i<n;i++)P.push({e:rnd(list),x:Math.random()*innerWidth,y:-30-Math.random()*200,vy:3+Math.random()*4,vx:Math.random()*2-1,l:260,r:22+Math.random()*18})}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);
+  if(fw&&Math.random()<.05)burst(Math.random()*innerWidth,innerHeight*(.15+Math.random()*.4),70,0);
+  P=P.filter(p=>{if(p.s){p.y+=p.vy;p.x+=Math.sin(p.ph+=.01)*.5;if(p.y>innerHeight){p.y=-5;p.x=Math.random()*innerWidth}cx.fillStyle="#ffffffb0";cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();return true}
+    p.x+=p.vx;p.y+=p.vy;p.l--;if(p.e){cx.font=p.r+"px serif";cx.fillText(p.e,p.x,p.y)}else{p.vy+=.22;p.vx*=.985;cx.fillStyle=p.c;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot+=.2);cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()}
+    return p.l>0&&p.y<innerHeight+40});
+  requestAnimationFrame(loop)}
+if(!still)loop();
+
+// ---------- Paneller
+const SH=["▲","◆","●","■"],panels=[];
+function mkPanel(p){const d=document.createElement("div");d.className="panel";
+  d.innerHTML='<header><span class="nm"></span><span class="sc"></span><span class="meta"></span><span class="opp"></span></header><div class="bar"><i></i></div><p class="tag"></p><h2 class="q"></h2><div class="rev" hidden><p class="pts"></p><p class="cm"></p><p class="ex"></p></div><div class="opts">'+SH.map((s,i)=>'<button type="button" class="o o'+i+'"><b>'+s+'</b><span></span></button>').join("")+'</div>';
+  const o={p,el:d,nm:d.querySelector(".nm"),sc:d.querySelector(".sc"),meta:d.querySelector(".meta"),opp:d.querySelector(".opp"),bar:d.querySelector(".bar i"),tag:d.querySelector(".tag"),q:d.querySelector(".q"),rev:d.querySelector(".rev"),pts:d.querySelector(".pts"),cm:d.querySelector(".cm"),ex:d.querySelector(".ex"),bt:[...d.querySelectorAll(".o")],pick:null};
+  o.bt.forEach((b,i)=>b.onclick=()=>choose(o,i));return o}
+function setupPanels(){const box=$("#panels");box.textContent="";panels.length=0;
+  const list=mode==="local"?[1,0]:[me];box.classList.toggle("two",mode==="local");
+  list.forEach(p=>{const o=mkPanel(p);panels.push(o);box.appendChild(o.el)})}
+function choose(o,pos){if(G.ph!=="q"||o.pick!==null)return;const di=G.o[pos],ms=Math.min(DUR,performance.now()-t0);
+  o.pick=pos;o.bt.forEach((b,i)=>{b.disabled=true;b.classList.toggle("pick",i===pos);b.classList.toggle("dim",i!==pos)});sfx.lock();
+  if(mode==="guest"){myPick={k:curKey,i:di,ms:Math.round(ms)};net.send({a:myPick})}
+  else onAnswer(o.p,di,ms)}
+
+const CM={fast:["Şimşek gibi!","Paparazziden hızlı!","Magazin muhabiri misin sen?","Noel Baba bile bu kadar hızlı değil!"],ok:["Bildi!","Helal olsun.","Gala davetiyen hazır.","Kırmızı halı senin."],bad:["Olmadı. Hindi bile bilirdi.","Yanlış! Çaylar senden.","Bu cevapla galaya alınmazsın.","Kestaneler yandı.","Magazin programı izlemeye başla."],none:["Uyudun mu? Süre bitti.","Yılbaşı sofrasında mı kaldın?","Cevap yok, puan da yok."]};
+function render(){const q=Q[G.id],key=G.ph+G.r+"-"+G.qi;
+  $("#lobby").hidden=G.ph!=="lobby";$("#game").hidden=!(G.ph==="q"||G.ph==="rev");$("#board").hidden=!(G.ph==="round"||G.ph==="final");
+  if(G.ph==="q"||G.ph==="rev")panels.forEach(o=>{const p=o.p,op=1-p;
+    o.nm.textContent=G.n[p];o.sc.textContent=fmt(G.sc[p])+" puan";o.meta.textContent="Tur "+G.r+"/"+ROUNDS+" · Soru "+(G.qi+1)+"/"+PER;
+    o.tag.textContent=q[0]==="m"?"Magazin arşivi":q[0]==="k"?"Klasik müzik":"Popüler kültür";o.q.textContent=q[1];
+    if(key!==shown){o.pick=null;o.el.classList.remove("shake")}
+    o.bt.forEach((b,i)=>{b.lastChild.textContent=q[2+G.o[i]];
+      if(G.ph==="q"){b.disabled=o.pick!==null;b.classList.remove("right");b.classList.toggle("pick",o.pick===i);b.classList.toggle("dim",o.pick!==null&&o.pick!==i)}
+      else{b.disabled=true;const good=G.o[i]===0;b.classList.toggle("right",good);b.classList.toggle("dim",!good);b.classList.toggle("pick",G.an[p]===G.o[i])}});
+    o.rev.hidden=G.ph!=="rev";
+    if(G.ph==="q")o.opp.textContent=G.lk[op]?G.n[op]+" cevabını kilitledi!":(G.st[p]>=3?"Seri: "+G.st[p]+" doğru üst üste":"");
+    else if(key!==shown){const a=G.an[p],pt=G.pt[p];o.pts.textContent=pt?"+"+fmt(pt)+" puan":"0 puan";
+      o.cm.textContent=rnd(a===null?CM.none:a!==0?CM.bad:pt>=850?CM.fast:CM.ok);o.ex.textContent="Doğru cevap: "+q[2]+". "+q[6];
+      o.opp.textContent=G.n[op]+": "+(G.an[op]===null?"cevap yok":G.an[op]===0?"bildi, +"+fmt(G.pt[op]):"bilemedi");
+      if(mode!=="local"||p===0){if(a===0){sfx.ok();burst(innerWidth/2,innerHeight*.45)}else{sfx.bad();o.el.classList.add("shake");emoji(["🦃","🧦","🥶"],8)}}}});
+  if((G.ph==="round"||G.ph==="final")&&key!==shown)board();
+  shown=key}
+
+function board(){const fin=G.ph==="final",v=fin?G.sc:G.rs,win=v[0]===v[1]?-1:v[0]>v[1]?0:1,mx=Math.max(1,v[0],v[1]);
+  $("#bTitle").textContent=fin?"Mutlu yıllar! 2027'nin şampiyonu belli oldu":"Tur "+G.r+" bitti";
+  [0,1].forEach(p=>{const c=$("#c"+p),s=v[p],per=fin?s/G.r:s;c.classList.toggle("lose",win!==-1&&win!==p);
+    c.querySelector(".face").textContent=win===p?"👑":win===-1?"🤝":"🦃";c.querySelector("h3").textContent=G.n[p];
+    c.querySelector(".ttl").textContent=per>=8000?"Magazin İmparatoru":per>=6000?"Gala Gediklisi":per>=4000?"Paparazzi Çırağı":per>=2000?"Reklam Arasında Uyuyan":"Televizyonu Olmayan";
+    const st=c.querySelector(".stand");st.style.height="8%";st.textContent="0";
+    setTimeout(()=>{st.style.height=Math.max(12,s/mx*62)+"%";const a=performance.now();(function up(t){const k=Math.min(1,(t-a)/1200);st.textContent=fmt(Math.round(s*k));if(k<1)requestAnimationFrame(up)})(a)},150)});
+  $("#tot").textContent="Genel durum: "+G.n[0]+" "+fmt(G.sc[0])+" · "+G.n[1]+" "+fmt(G.sc[1])+" · Kazanılan turlar "+G.w[0]+"–"+G.w[1];
+  const W=G.n[win],L=G.n[1-win];
+  $("#joke").textContent=win===-1?"Berabere! İkiniz de aynı magazin programını izliyorsunuz.":rnd(fin?[W+" 2027'ye şampiyon giriyor. "+L+" 2028'de tekrar dener.",W+" kupayı aldı. "+L+" için yılbaşı dileği: biraz daha magazin."]:[W+" bu turu aldı. "+L+", kestaneleri sen soy.",W+" kırmızı halıda, "+L+" hâlâ otoparkta.",L+" bu turu "+W+"'e hediye etti, yılbaşı ruhu.",W+" uçuyor! "+L+" için mandalina molası."]);
+  $("#dare").textContent=win===-1?"":"Ceza önerisi: "+rnd(["kaybeden çayları demler.","kaybeden sonraki turun ilk sorusunu ayakta cevaplar.","kaybeden kazanana bir tur boyunca “Süperstar” der.","kaybeden yılbaşı şarkısı mırıldanır.","kaybeden kazananın mandalinasını soyar."]);
+  const mine=mode!=="guest";$("#bNext").hidden=!mine;$("#bWait").hidden=mine;
+  $("#bNext").textContent=fin?"Baştan başla":"Tur "+(G.r+1)+" başlasın";$("#bWait").textContent=fin?"Oyun bitti. Yeni oyunu "+G.n[0]+" başlatır.":"Sonraki turu "+G.n[0]+" başlatacak.";
+  sfx.fan();fw=fin?1:0;burst(innerWidth/2,innerHeight*.3,fin?220:120);emoji(fin?["🎆","🥂","🎄","⭐"]:["❄️","🎄","⭐"],fin?30:12)}
+
+// süre çubuğu
+let lastTick=0;
+(function bars(){if(G.ph==="q"){const k=Math.max(0,1-(performance.now()-t0)/DUR),s=Math.ceil(k*DUR/1000);panels.forEach(o=>o.bar.style.transform="scaleX("+k+")");if(s<=3&&s>0&&s!==lastTick){lastTick=s;sfx.tick()}}requestAnimationFrame(bars)})();
+
+// ---------- Ev sahibi mantığı (online kurucu ve tek cihaz)
+function push(){if(mode==="host")net.send({g:G});render()}
+function pickRound(){const left=Q.map((_,i)=>i).filter(i=>!SAVE.used.includes(i)),m=shuf(left.filter(i=>Q[i][0]==="m")),p=shuf(left.filter(i=>Q[i][0]!=="m"));
+  const k=Math.max(0,Math.min(PER,Math.round(m.length/Math.max(1,ROUNDS-G.r))));let ids=m.splice(0,k).concat(p.splice(0,PER-k));ids=ids.concat(shuf(m.concat(p))).slice(0,PER);return shuf(ids)}
+function startRound(){if(G.r>=ROUNDS||SAVE.used.length>Q.length-PER){SAVE={used:[],sc:[0,0],w:[0,0],r:0,n:G.n};G.sc=[0,0];G.w=[0,0];G.r=0}
+  fw=0;roundIds=pickRound();G.r++;G.qi=0;G.rs=[0,0];G.st=[0,0];nextQ()}
+function nextQ(){G.ph="q";G.id=roundIds[G.qi];G.o=shuf([0,1,2,3]);G.lk=[false,false];G.an=[null,null];G.pt=[0,0];priv=[null,null];
+  curKey=G.r+"-"+G.qi;t0=performance.now();lastTick=0;clearTimeout(tmr);tmr=setTimeout(reveal,DUR+(mode==="host"?1500:200));push()}
+function onAnswer(p,i,ms){if(G.ph!=="q"||G.lk[p])return;priv[p]={i,ms:Math.max(0,Math.min(DUR,ms))};G.lk[p]=true;if(G.lk[0]&&G.lk[1]){clearTimeout(tmr);tmr=setTimeout(reveal,400)}push()}
+function reveal(){if(G.ph!=="q")return;[0,1].forEach(p=>{const a=priv[p];G.an[p]=a?a.i:null;let pt=0;
+    if(a&&a.i===0){G.st[p]++;pt=500+Math.round(500*(1-a.ms/DUR))+(G.st[p]>=3?100:0)}else G.st[p]=0;G.pt[p]=pt;G.sc[p]+=pt;G.rs[p]+=pt});
+  G.ph="rev";clearTimeout(tmr);tmr=setTimeout(advance,7500);push()}
+function advance(){if(G.qi<PER-1){G.qi++;nextQ();return}
+  if(G.rs[0]!==G.rs[1])G.w[G.rs[0]>G.rs[1]?0:1]++;
+  SAVE={used:SAVE.used.concat(roundIds),sc:G.sc.slice(),w:G.w.slice(),r:G.r,n:G.n.slice()};store.set(SAVE);
+  G.ph=G.r>=ROUNDS?"final":"round";push()}
+$("#bNext").onclick=()=>{if(mode!=="guest")startRound()};
+
+// ---------- Lobi
+function who(n){myName=n;$("#iBerk").setAttribute("aria-pressed",n==="Berk");$("#iDeniz").setAttribute("aria-pressed",n==="Deniz")}
+$("#iBerk").onclick=()=>who("Berk");$("#iDeniz").onclick=()=>who("Deniz");
+function begin(m){mode=m;me=m==="guest"?1:0;
+  if(m!=="guest"){const other=myName==="Berk"?"Deniz":"Berk",names=[myName,other];
+    if(SAVE.r>0&&SAVE.r<ROUNDS&&SAVE.n&&SAVE.n[0]===names[0]){G.sc=SAVE.sc.slice();G.w=SAVE.w.slice();G.r=SAVE.r}else SAVE={used:[],sc:[0,0],w:[0,0],r:0,n:names};
+    G.n=names}
+  setupPanels();
+  if(m==="guest")joinRoom();else if(m==="host")openRoom();else startRound()}
+$("#bHost").onclick=()=>begin("host");$("#bJoin").onclick=()=>begin("guest");$("#bLocal").onclick=()=>begin("local");
+$("#bReset").onclick=()=>{store.del();SAVE={used:[],sc:[0,0],w:[0,0],r:0,n:null};saveNote()};
+function saveNote(){const has=SAVE.r>0&&SAVE.r<ROUNDS;$("#bReset").hidden=!has;$("#saveNote").textContent=has?"Kayıtlı oyun var: "+SAVE.r+" tur oynandı ("+SAVE.n[0]+" "+fmt(SAVE.sc[0])+", "+SAVE.n[1]+" "+fmt(SAVE.sc[1])+"). Aynı kişi kurarsa kaldığı yerden devam eder.":""}
+
+// ---------- Oda (online, telefondan telefona)
+let peer=null,conn=null;const PRE="kdky27-";
+const net={send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}};
+function say(t){$("#room").textContent=t}
+function lock(x){$("#bHost").disabled=$("#bJoin").disabled=$("#bLocal").disabled=x}
+function openRoom(){const code=String(1000+Math.random()*9000|0);say("Oda açılıyor…");lock(true);
+  $("#bJoin").hidden=$("#bLocal").hidden=$("#code").hidden=true;
+  peer=new Peer(PRE+code);
+  peer.on("open",()=>{say("Oda kodu: "+code+" · Rakibin bu kodu yazıp katılsın.");$("#bHost").textContent="Turu başlat";$("#bHost").disabled=false;$("#bHost").onclick=startRound});
+  peer.on("connection",c=>{conn=c;
+    c.on("open",()=>{if(G.ph==="lobby")say("Rakibin bağlandı (kod "+code+"). Turu başlatabilirsin!");net.send({g:G})});
+    c.on("data",d=>{const a=d&&d.a;if(a&&a.k===curKey&&Number.isInteger(a.i)&&a.i>=0&&a.i<4)onAnswer(1,a.i,Number(a.ms)||DUR)});
+    c.on("close",()=>{if(G.ph==="lobby")say("Rakibin bağlantısı koptu. Kod: "+code)})});
+  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();openRoom()}else if(!conn)say("Bağlantı hatası ("+e.type+"). Sayfayı yenileyip tekrar deneyin.")});
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}
+function joinRoom(){const code=$("#code").value.replace(/\D/g,"");if(code.length!==4){say("4 haneli oda kodunu yaz.");mode=null;return}
+  say("Bağlanılıyor…");lock(true);peer=new Peer();
+  peer.on("open",()=>{conn=peer.connect(PRE+code,{reliable:true});
+    conn.on("open",()=>say("Katıldın. Kurucunun turu başlatması bekleniyor…"));
+    conn.on("data",d=>{const g=d&&d.g;if(!g||!Q[g.id]||!Array.isArray(g.o))return;const k=g.r+"-"+g.qi,fresh=g.ph==="q"&&k!==curKey;G=g;if(fresh){curKey=k;t0=performance.now();lastTick=0;myPick=null}render()});
+    conn.on("close",()=>{if(G.ph==="lobby"){say("Bağlantı koptu. Tekrar katılmayı dene.");mode=null;lock(false)}})});
+  peer.on("error",e=>{say(e.type==="peer-unavailable"?"Bu kodla açık oda yok. Kodu kontrol et.":"Bağlantı hatası ("+e.type+").");mode=null;lock(false)})}
+function start(){const s=store.get();if(s&&Array.isArray(s.used)&&s.n)SAVE=s;saveNote();render();
+  if(window.Peer){$("#bHost").disabled=$("#bJoin").disabled=false;say("Biriniz odayı kursun, diğeri kodu yazıp katılsın.")}
+  else say("Online bağlantı yüklenemedi. Tek cihazda oynayabilirsiniz.")}
+start();
+</script>
+</body>
+</html>
